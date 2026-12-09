@@ -23,7 +23,7 @@
 .kcal-big strong{font:800 42px Manrope}
 .kcal-big small{margin-left:8px;color:var(--muted);font-size:12px}
 .macro-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.macro-row div{background:var(--surface2);border-radius:10px;padding:11px 8px;text-align:center}
+.macro-row>div{background:var(--surface2);border-radius:10px;padding:11px 8px;text-align:center}
 .macro-row b{display:block;font:800 15px Manrope}
 .macro-row small{font-size:9px;color:var(--muted)}
 .alert{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:10px;background:#4a3826;color:#f2c98e;font-size:12px;line-height:1.5}
