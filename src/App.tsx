@@ -1,0 +1,36 @@
+import { useState } from 'react'
+import { Activity, Apple, BarChart3, CalendarDays, Droplets, Dumbbell, Home, Moon, Plus, Sun, UserRound, Utensils, Flame } from 'lucide-react'
+
+type Tab = 'Início' | 'Diário' | 'Evolução' | 'Cardápio' | 'Perfil'
+const tabs: {name:Tab; icon: typeof Home}[] = [
+  {name:'Início',icon:Home},{name:'Diário',icon:Utensils},{name:'Evolução',icon:BarChart3},{name:'Cardápio',icon:CalendarDays},{name:'Perfil',icon:UserRound}
+]
+export default function App() {
+  const [tab,setTab] = useState<Tab>('Início')
+  const [dark,setDark] = useState(true)
+  const [water,setWater] = useState(3)
+  return <main className={dark?'app dark':'app light'}>
+    <aside className="sidebar">
+      <div className="brand"><span className="brand-mark"><Activity size={21}/></span><div><b>VIVA<span>+</span></b><small>NUTRIÇÃO & EVOLUÇÃO</small></div></div>
+      <div className="side-label">MENU PRINCIPAL</div>
+      <nav>{tabs.map(({name,icon:Icon})=><button key={name} className={tab===name?'nav-item active':'nav-item'} onClick={()=>setTab(name)}><Icon size={18}/>{name}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="coach-card"><span>✨</span><b>Um passo de cada vez.</b><small>Consistência constrói resultados.</small></div><button className="theme-btn" onClick={()=>setDark(!dark)}>{dark?<Sun size={17}/>:<Moon size={17}/>} Tema {dark?'claro':'escuro'}</button></div>
+    </aside>
+    <section className="content">
+      <header><div><span className="eyebrow">SEU ESPAÇO DE EVOLUÇÃO</span><h1>{tab==='Início'?'Olá! Vamos evoluir hoje?':tab}</h1><p>Pequenas escolhas, grandes mudanças.</p></div><button className="avatar" aria-label="Perfil">G</button></header>
+      {tab==='Início'?<>
+        <section className="hero"><div><span className="pill"><Flame size={13}/> FOCO NO PROCESSO</span><h2>Seu progresso começa<br/>com <em>uma escolha.</em></h2><p>Cuide de você hoje. O resultado vem com a constância.</p><button className="primary" onClick={()=>setTab('Diário')}><Plus size={17}/> Registrar refeição</button></div><div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="hero-icon"><Apple size={66}/></div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>
+        <div className="section-heading"><div><span className="eyebrow">RESUMO DE HOJE</span><h3>Seu dia em números</h3></div><span className="date-label">Hoje</span></div>
+        <div className="stats-grid">
+          <article className="stat-card"><div className="stat-top"><span className="stat-icon green"><Flame size={18}/></span><span className="muted">Energia</span></div><strong>0 <small>kcal</small></strong><div className="progress"><i style={{width:'0%'}}/></div><small className="muted">Meta ainda não definida</small></article>
+          <article className="stat-card"><div className="stat-top"><span className="stat-icon orange"><Utensils size={18}/></span><span className="muted">Refeições</span></div><strong>0 <small>/ 5</small></strong><div className="progress"><i style={{width:'0%'}}/></div><small className="muted">Registre sua primeira refeição</small></article>
+          <article className="stat-card"><div className="stat-top"><span className="stat-icon blue"><Droplets size={18}/></span><span className="muted">Água</span></div><strong>{water*250} <small>ml</small></strong><div className="progress"><i style={{width:(water/8*100)+'%'}}/></div><button className="text-action" onClick={()=>setWater(v=>Math.min(v+1,8))}>+ Adicionar copo</button></article>
+          <article className="stat-card"><div className="stat-top"><span className="stat-icon purple"><Dumbbell size={18}/></span><span className="muted">Atividade</span></div><strong>0 <small>min</small></strong><div className="progress"><i style={{width:'0%'}}/></div><small className="muted">Movimente-se no seu ritmo</small></article>
+        </div>
+        <div className="lower-grid"><article className="panel"><div className="panel-heading"><div><span className="eyebrow">ACOMPANHAMENTO</span><h3>Evolução do peso</h3></div><span className="panel-icon"><BarChart3 size={18}/></span></div><div className="empty-chart"><div className="chart-lines"><i/><i/><i/></div><div className="chart-placeholder"><Activity size={25}/><b>Sua evolução aparecerá aqui</b><span>Registre seu peso para acompanhar sua jornada.</span></div></div></article><article className="panel habit-panel"><div className="panel-heading"><div><span className="eyebrow">CONSTÂNCIA</span><h3>Hábitos de hoje</h3></div><span className="panel-icon"><Activity size={18}/></span></div><div className="habit-row"><span className="habit-dot"/>Beber água ao longo do dia<span className="habit-status">Em andamento</span></div><div className="habit-row"><span className="habit-dot"/>Fazer escolhas conscientes<span className="habit-status">Comece hoje</span></div><div className="habit-row"><span className="habit-dot"/>Movimentar o corpo<span className="habit-status">Comece hoje</span></div></article></div>
+      </>:<section className="panel coming"><span className="panel-icon"><Activity size={22}/></span><h2>{tab}</h2><p>Esta área será construída na próxima etapa. A estrutura visual inicial já está preparada.</p><button className="primary" onClick={()=>setTab('Início')}><Home size={16}/> Voltar ao início</button></section>}
+      <footer>VIVA+ <span>•</span> Sua jornada, no seu ritmo.</footer>
+    </section>
+    <nav className="mobile-nav">{tabs.map(({name,icon:Icon})=><button key={name} className={tab===name?'selected':''} onClick={()=>setTab(name)}><Icon size={19}/><small>{name}</small></button>)}</nav>
+  </main>
+}
