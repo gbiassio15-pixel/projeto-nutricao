@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Profile } from './nutrition'
 import { CATALOG, customToFood, type CustomFood, type Food } from './foods'
 import type { DiaryEntry } from './diary'
+import type { WeekPlan } from './planner'
 
 // Armazenamento local-first. Todo registro tem id e updatedAt, e exclusões são lógicas
 // (deleted: true), então a sincronização futura só envia o que mudou e a última alteração vale.
@@ -10,6 +11,7 @@ const K_PROFILES = 'viva:profiles:v1' // mesma chave da etapa 1: nada se perde
 const K_DIARY = 'viva:diary:v1'
 const K_FOODS = 'viva:foods:v1'
 const K_ACTIVE = 'viva:active:v1'
+const K_PLAN = 'viva:plan:v1'
 
 // randomUUID só existe em contexto seguro (https ou localhost)
 export const uid = () =>
@@ -55,6 +57,8 @@ export function useAppData() {
   const [customFoods, setCustomFoods] = usePersisted<CustomFood[]>(K_FOODS, () => [])
   const [activeId, setActiveId] = usePersisted<string>(K_ACTIVE, () => '', v => typeof v === 'string')
 
+  const [plan, setPlan] = usePersisted<WeekPlan | null>(K_PLAN, () => null, v => v === null || (typeof v === 'object' && !Array.isArray(v)))
+
   const active = profiles.find(p => p.id === activeId) ?? profiles[0]
 
   const updateProfile = useCallback((id: string, patch: Partial<Profile>) => {
@@ -95,6 +99,7 @@ export function useAppData() {
     profiles, active, setActiveId, updateProfile,
     entries, addEntry, updateEntry, removeEntry,
     foods, foodIndex, addCustomFood,
+    plan, setPlan,
   }
 }
 

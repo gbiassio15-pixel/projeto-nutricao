@@ -1,0 +1,42 @@
+.cardapio .small{font-size:12px;line-height:1.5;margin:6px 0}
+.cardapio .person-tabs{display:flex;gap:8px;margin-bottom:14px}
+.cardapio .person-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px;padding:10px 16px;font:700 13px 'DM Sans';cursor:pointer}
+.cardapio .person-tabs button.on{background:var(--green-dark);color:var(--green);border-color:var(--green)}
+.config{margin-bottom:14px;display:grid;gap:12px}
+.config h3{font:700 16px Manrope;margin:5px 0 0}
+.cardapio .chips{display:flex;flex-wrap:wrap;gap:7px}
+.cardapio .chip{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:30px;padding:9px 12px;font:600 11px 'DM Sans';cursor:pointer}
+.cardapio .chip.on{border-color:var(--green);background:var(--green-dark);color:var(--green)}
+.batch-days{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:10px}
+.batch-days select{padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:600 13px 'DM Sans'}
+.config .primary{justify-content:center}
+.empty-note{text-align:center;margin:24px 0}
+.subtabs{display:flex;gap:8px;margin:16px 0 12px}
+.subtabs button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px;padding:11px;font:700 13px 'DM Sans';cursor:pointer}
+.subtabs button.on{background:var(--green-dark);color:var(--green);border-color:var(--green)}
+.day{margin-bottom:12px;display:grid;gap:0}
+.day h3{font:700 15px Manrope;margin:0 0 6px;text-transform:capitalize}
+.slot{display:grid;gap:3px;text-align:left;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--text);padding:12px 0;cursor:pointer;font-family:'DM Sans'}
+.slot b{font-size:14px}
+.slot small{font-size:11px}
+.badges{display:flex}
+.badge{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:10px;font-weight:700;color:var(--muted);background:var(--surface2);padding:4px 8px;border-radius:20px}
+.badge.batch{color:#80c9e9;background:#243c49}
+.app.light .badge.batch{color:#1f5f7a;background:#dcf0f8}
+.shopping{display:grid;gap:12px}
+.shopping h3{font:700 14px Manrope;margin:0 0 6px}
+.shop-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.shop-item input{width:20px;height:20px;accent-color:var(--green);flex:none}
+.shop-item span{flex:1;min-width:0}
+.shop-item b{font-size:12px;white-space:nowrap}
+.shop-item.done span,.shop-item.done b{text-decoration:line-through;color:var(--muted)}
+.ing{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+.ing th{text-align:left;color:var(--muted);font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)}
+.ing td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.ing tr.tot td{font-weight:800;border-top:2px solid var(--line)}
+.steps{padding-left:20px;font-size:13px;line-height:1.6;margin:10px 0}
+.sheet-actions.wrap{flex-wrap:wrap;justify-content:stretch}
+.sheet-actions.wrap button{flex:1 1 140px;justify-content:center}
+.cardapio .alert{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:10px;background:#4a3826;color:#f2c98e;font-size:12px;line-height:1.5}
+.cardapio .alert p{margin:0}
+.app.light .cardapio .alert{background:#fdf0d8;color:#7a5410}
