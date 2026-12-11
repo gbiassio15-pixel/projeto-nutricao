@@ -1,0 +1,10 @@
+.casa { margin-top: 16px; display: grid; gap: 10px; }
+.casa h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.casa .muted { margin: 0; opacity: .75; font-size: .9rem; }
+.casa-join { display: grid; gap: 6px; font-size: .9rem; margin-top: 6px; }
+.casa-join input { font-size: 1.1rem; letter-spacing: .12em; text-transform: uppercase; padding: 10px; }
+.casa-code { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.casa-code strong { font-size: 1.3rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.casa-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.casa button { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.casa-msg { margin: 0; }
