@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { Activity, Apple, BarChart3, CalendarDays, Droplets, Dumbbell, Home, Moon, Plus, Sun, UserRound, Utensils, Flame } from 'lucide-react'
 import Perfil from './Perfil'
-import Casa from './Casa'
-import { useSync } from './sync'
 import Diario from './Diario'
 import Cardapio from './Cardapio'
 import { useAppData } from './store'
@@ -18,7 +16,6 @@ export default function App() {
   const [dark,setDark] = useState(true)
   const [water,setWater] = useState(3)
   const data = useAppData()
-  const sync = useSync(data.raw)
   const {profiles,active,updateProfile:update} = data
   const plan = computePlan(active)
   const today = dayView(data.entries, data.foodIndex, active.id, dateKey())
@@ -43,7 +40,7 @@ export default function App() {
           <article className="stat-card"><div className="stat-top"><span className="stat-icon purple"><Dumbbell size={18}/></span><span className="muted">Atividade</span></div><strong>0 <small>min</small></strong><div className="progress"><i style={{width:'0%'}}/></div><small className="muted">Movimente-se no seu ritmo</small></article>
         </div>
         <div className="lower-grid"><article className="panel"><div className="panel-heading"><div><span className="eyebrow">ACOMPANHAMENTO</span><h3>Evolução do peso</h3></div><span className="panel-icon"><BarChart3 size={18}/></span></div><div className="empty-chart"><div className="chart-lines"><i/><i/><i/></div><div className="chart-placeholder"><Activity size={25}/><b>Sua evolução aparecerá aqui</b><span>Registre seu peso para acompanhar sua jornada.</span></div></div></article><article className="panel habit-panel"><div className="panel-heading"><div><span className="eyebrow">CONSTÂNCIA</span><h3>Hábitos de hoje</h3></div><span className="panel-icon"><Activity size={18}/></span></div><div className="habit-row"><span className="habit-dot"/>Beber água ao longo do dia<span className="habit-status">Em andamento</span></div><div className="habit-row"><span className="habit-dot"/>Fazer escolhas conscientes<span className="habit-status">Comece hoje</span></div><div className="habit-row"><span className="habit-dot"/>Movimentar o corpo<span className="habit-status">Comece hoje</span></div></article></div>
-      </>:tab==='Diário'?<Diario profiles={profiles} active={active} setActiveId={data.setActiveId} entries={data.entries} foods={data.foods} foodIndex={data.foodIndex} addEntry={data.addEntry} updateEntry={data.updateEntry} removeEntry={data.removeEntry} addCustomFood={data.addCustomFood}/>:tab==='Cardápio'?<Cardapio profiles={profiles} active={active} setActiveId={data.setActiveId} plan={data.plan} setPlan={data.setPlan} foodIndex={data.foodIndex} addEntry={data.addEntry}/>:tab==='Perfil'?<><Perfil profiles={profiles} update={update}/><Casa sync={sync}/></>:<section className="panel coming"><span className="panel-icon"><Activity size={22}/></span><h2>{tab}</h2><p>Esta área será construída na próxima etapa. A estrutura visual inicial já está preparada.</p><button className="primary" onClick={()=>setTab('Início')}><Home size={16}/> Voltar ao início</button></section>}
+      </>:tab==='Diário'?<Diario profiles={profiles} active={active} setActiveId={data.setActiveId} entries={data.entries} foods={data.foods} foodIndex={data.foodIndex} addEntry={data.addEntry} updateEntry={data.updateEntry} removeEntry={data.removeEntry} addCustomFood={data.addCustomFood}/>:tab==='Cardápio'?<Cardapio profiles={profiles} active={active} setActiveId={data.setActiveId} plan={data.plan} setPlan={data.setPlan} foodIndex={data.foodIndex} addEntry={data.addEntry}/>:tab==='Perfil'?<Perfil profiles={profiles} update={update}/>:<section className="panel coming"><span className="panel-icon"><Activity size={22}/></span><h2>{tab}</h2><p>Esta área será construída na próxima etapa. A estrutura visual inicial já está preparada.</p><button className="primary" onClick={()=>setTab('Início')}><Home size={16}/> Voltar ao início</button></section>}
       <footer>VIVA+ <span>•</span> Sua jornada, no seu ritmo.</footer>
     </section>
     <nav className="mobile-nav">{tabs.map(({name,icon:Icon})=><button key={name} className={tab===name?'selected':''} onClick={()=>setTab(name)}><Icon size={19}/><small>{name}</small></button>)}</nav>

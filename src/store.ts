@@ -100,8 +100,6 @@ export function useAppData() {
     entries, addEntry, updateEntry, removeEntry,
     foods, foodIndex, addCustomFood,
     plan, setPlan,
-    // valores e setters brutos, usados só pela sincronização
-    raw: { profiles, entries, customFoods, plan, setProfiles, setEntries, setCustomFoods, setPlan },
   }
 }
 
