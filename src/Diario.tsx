@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Plus, Search, Trash2, X } from 'lucide-react
 import type { Profile } from './nutrition'
 import { computePlan } from './nutrition'
 import {
-  carbClass, macrosFor, netCarbsPer100, searchFoods, sumMacros,
+  carbClass, foodHint, isDairy, macrosFor, netCarbsPer100, searchFoods, sumMacros, unitOf,
   type CustomFood, type Food,
 } from './foods'
 import {
@@ -102,9 +102,9 @@ export default function Diario(p: Props) {
                     <small className="muted">{m ? `${r0(m.kcal)} kcal · P ${r1(m.protein)} · C líq. ${r1(m.netCarbs)} · G ${r1(m.fat)}` : ''}</small>
                   </div>
                   <label className="grams">
-                    <input inputMode="decimal" aria-label="Gramas" defaultValue={e.grams}
+                    <input inputMode="decimal" aria-label={f && unitOf(f) === 'ml' ? 'Mililitros' : 'Gramas'} defaultValue={e.grams}
                       onBlur={ev => { const g = num(ev.target.value); if (g && g !== e.grams) p.updateEntry(e.id, { grams: g }); else ev.target.value = String(e.grams) }} />
-                    <span>g</span>
+                    <span>{f ? unitOf(f) : 'g'}</span>
                   </label>
                   <button className="icon-btn" aria-label="Remover" onClick={() => p.removeEntry(e.id)}><Trash2 size={16} /></button>
                 </div>
@@ -123,6 +123,7 @@ export default function Diario(p: Props) {
         <AddSheet
           meal={adding}
           foods={p.foods}
+          lactoseFree={!!p.active.lactoseFree}
           onClose={() => setAdding(null)}
           addCustomFood={p.addCustomFood}
           onPick={(foodId, grams) => {
@@ -158,9 +159,10 @@ function Macro({ label, value, target, mode }: { label: string; value: number; t
   )
 }
 
-function AddSheet({ meal, foods, onClose, onPick, addCustomFood }: {
+function AddSheet({ meal, foods, lactoseFree, onClose, onPick, addCustomFood }: {
   meal: MealId
   foods: Food[]
+  lactoseFree: boolean
   onClose: () => void
   onPick: (foodId: string, grams: number) => void
   addCustomFood: (f: Omit<CustomFood, 'id' | 'updatedAt'>) => string
@@ -169,7 +171,7 @@ function AddSheet({ meal, foods, onClose, onPick, addCustomFood }: {
   const [chosen, setChosen] = useState<Food | null>(null)
   const [grams, setGrams] = useState('100')
   const [creating, setCreating] = useState(false)
-  const results = useMemo(() => searchFoods(foods, q), [foods, q])
+  const results = useMemo(() => searchFoods(foods, q, 30, lactoseFree), [foods, q, lactoseFree])
   const g = num(grams)
 
   return (
@@ -189,10 +191,12 @@ function AddSheet({ meal, foods, onClose, onPick, addCustomFood }: {
         ) : chosen ? (
           <div className="qty">
             <b>{chosen.name}</b>
-            <label>Gramas
+            <label>{unitOf(chosen) === 'ml' ? 'Mililitros (ml)' : 'Gramas (g)'}
               <input autoFocus inputMode="decimal" value={grams} onChange={e => setGrams(e.target.value)} />
             </label>
-            {g ? <Preview food={chosen} grams={g} /> : <p className="muted small">Informe a quantidade em gramas.</p>}
+            {foodHint(chosen) && <p className="hint small" role="note">{foodHint(chosen)}</p>}
+            {lactoseFree && isDairy(chosen) && <p className="hint small" role="note">Use a versão sem lactose: os valores nutricionais são equivalentes.</p>}
+            {g ? <Preview food={chosen} grams={g} /> : <p className="muted small">Informe a quantidade em {unitOf(chosen) === 'ml' ? 'ml' : 'gramas'}.</p>}
             <div className="sheet-actions">
               <button className="ghost" onClick={() => setChosen(null)}>Voltar</button>
               <button className="primary" disabled={!g || g <= 0} onClick={() => g && g > 0 && onPick(chosen.id, g)}>Adicionar</button>
@@ -210,7 +214,7 @@ function AddSheet({ meal, foods, onClose, onPick, addCustomFood }: {
               {results.map(f => (
                 <button className="result" key={f.id} onClick={() => { setChosen(f); setGrams('100') }}>
                   <span>{f.name}</span>
-                  <small className="muted">{f.kcal} kcal · {Math.round(netCarbsPer100(f) * 10) / 10} g carb. líq. / 100 g</small>
+                  <small className="muted">{f.kcal} kcal · {Math.round(netCarbsPer100(f) * 10) / 10} g carb. líq. / 100 {unitOf(f)}</small>
                   <em className={'tag ' + carbClass(f)}>{CLASS_LABEL[carbClass(f)]}</em>
                 </button>
               ))}

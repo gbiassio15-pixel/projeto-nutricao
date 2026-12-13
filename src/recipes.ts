@@ -152,12 +152,12 @@ const MAIN_WORDS: Record<MainKind, string[]> = {
   peixe: ['peixe', 'peixes', 'salmao', 'sardinha', 'atum', 'merluza'],
   marisco: ['marisco', 'frutos do mar', 'camarao', 'crustaceo', 'crustaceos'],
   ovo: ['ovo', 'ovos'],
-  laticinio: ['leite', 'lactose', 'laticinio', 'laticinios', 'queijo', 'iogurte', 'caseina'],
+  laticinio: ['leite', 'laticinio', 'laticinios', 'queijo', 'iogurte', 'caseina'],
 }
 /** Alimentos que, por ingrediente, também contêm o item (independente do tipo principal). */
 const INGREDIENT_WORDS: { words: string[]; foods: string[] }[] = [
   { words: ['ovo', 'ovos'], foods: ['t486', 't487', 't488', 't489', 't490'] },
-  { words: ['leite', 'lactose', 'laticinio', 'laticinios', 'queijo', 'iogurte', 'manteiga', 'creme de leite', 'caseina'], foods: ['t461', 't462', 't463', 't447', 't448', 't262', 't261'] },
+  { words: ['leite', 'laticinio', 'laticinios', 'queijo', 'iogurte', 'manteiga', 'creme de leite', 'caseina'], foods: ['t461', 't462', 't463', 't447', 't448', 't262', 't261'] },
   { words: ['castanha', 'castanhas', 'amendoa', 'nozes', 'oleaginosa', 'oleaginosas'], foods: ['t587', 't588', 't589'] },
   { words: ['coco'], foods: ['t590', 't523'] },
   { words: ['peixe', 'peixes', 'salmao', 'sardinha', 'atum', 'merluza'], foods: ['t277', 't278', 't301', 't302', 't303', 't315', 't316', 't317', 't318', 't319', 't320', 't321'] },
@@ -174,6 +174,8 @@ const INGREDIENT_WORDS: { words: string[]; foods: string[] }[] = [
   { words: ['repolho'], foods: ['t149'] },
 ]
 /** Termos que sabemos que NÃO aparecem em nenhuma receita (não bloqueiam nada). */
+/** Intolerância à lactose não remove receitas: a pessoa usa a versão sem lactose (opção no Perfil). */
+const LACTOSE_WORDS = ['lactose']
 const SAFE_WORDS = ['gluten', 'trigo', 'celiaca', 'soja', 'milho', 'amendoim', 'sesamo', 'mostarda', 'cevada', 'centeio']
 
 export interface Restrictions {
@@ -192,7 +194,7 @@ export function parseRestrictions(entries: string[]): Restrictions {
       if (words.some(w => e.includes(w))) { r.excludedMains.add(main); known = true }
     for (const g of INGREDIENT_WORDS)
       if (g.words.some(w => e.includes(w))) { g.foods.forEach(f => r.excludedFoods.add(f)); known = true }
-    if (!known && SAFE_WORDS.some(w => e.includes(w))) known = true
+    if (!known && (SAFE_WORDS.some(w => e.includes(w)) || LACTOSE_WORDS.some(w => e.includes(w)))) known = true
     if (!known) r.unrecognized.push(raw.trim())
   }
   return r
@@ -208,3 +210,28 @@ export function mergeRestrictions(list: Restrictions[]): Restrictions {
 
 export const allowedBy = (rec: Recipe, r: Restrictions) =>
   !r.excludedMains.has(rec.main) && !rec.ingredients.some(i => r.excludedFoods.has(i.foodId))
+
+/** Grupos de "não gosto": viram termos de restrição (valem para a casa toda, pois as receitas são únicas). */
+export const DISLIKE_GROUPS: { id: string; label: string; words: string[] }[] = [
+  { id: 'peixes', label: 'Peixes (atum, salmão, sardinha)', words: ['peixe'] },
+  { id: 'frutos_mar', label: 'Camarão e frutos do mar', words: ['marisco'] },
+  { id: 'ovos', label: 'Ovos', words: ['ovo'] },
+  { id: 'frango', label: 'Frango', words: ['frango'] },
+  { id: 'bovina', label: 'Carne bovina', words: ['bovina'] },
+  { id: 'suina', label: 'Carne de porco', words: ['porco'] },
+  { id: 'laticinios', label: 'Queijo e laticínios', words: ['laticinio'] },
+  { id: 'castanhas', label: 'Castanhas e nozes', words: ['castanha'] },
+  { id: 'coco', label: 'Coco', words: ['coco'] },
+  { id: 'cebola_alho', label: 'Cebola e alho', words: ['cebola', 'alho'] },
+  { id: 'tomate', label: 'Tomate', words: ['tomate'] },
+  { id: 'cruciferas', label: 'Brócolis, couve-flor e repolho', words: ['brocolis', 'couve-flor', 'repolho'] },
+  { id: 'espinafre', label: 'Espinafre', words: ['espinafre'] },
+  { id: 'berinjela', label: 'Berinjela e abobrinha', words: ['berinjela', 'abobrinha'] },
+  { id: 'abacate', label: 'Abacate', words: ['abacate'] },
+]
+
+/** Termos de restrição de uma pessoa: alergias digitadas + grupos de "não gosto". */
+export function restrictionTerms(p: { allergies: string[]; dislikes?: string[] }): string[] {
+  const ids = new Set(p.dislikes ?? [])
+  return [...p.allergies, ...DISLIKE_GROUPS.filter(g => ids.has(g.id)).flatMap(g => g.words)]
+}

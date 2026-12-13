@@ -67,3 +67,4 @@
 .app.light .warn{color:#7a5410}
 @media(max-width:700px){.totals .macro-row{grid-template-columns:repeat(2,1fr)}.preview{grid-template-columns:repeat(2,1fr)}}
 .macro .progress{background:var(--line)}
+.diario .hint{background:#4a3826;color:#f2c98e;border-radius:10px;padding:10px 12px;margin:6px 0;line-height:1.45}

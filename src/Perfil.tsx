@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import './perfil.css'
+import { DISLIKE_GROUPS } from './recipes'
 import {
   computePlan,
   type ActivityLevel,
@@ -113,13 +114,32 @@ export default function Perfil({ profiles, update }: Props) {
               </label>
             ))}
           </div>
-          <label>Alergias e intolerâncias (separe por vírgula)
+          <label className={p.lactoseFree ? 'chip on' : 'chip'}>
+            <input type="checkbox" checked={!!p.lactoseFree} onChange={() => set({ lactoseFree: !p.lactoseFree })} />
+            Uso todos os laticínios sem lactose (leite, muçarela, queijos, iogurte, manteiga)
+          </label>
+          <p className="muted small">Intolerância à lactose: marque a opção acima. O prato continua no cardápio e a lista de compras separa as versões sem lactose.</p>
+          <label>Alergias (separe por vírgula)
             <input
               defaultValue={p.allergies.join(', ')}
               key={p.id}
               onBlur={e => set({ allergies: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
             />
           </label>
+          <p className="muted small">Alergia remove o ingrediente do cardápio da casa toda, porque as receitas são únicas para o casal.</p>
+
+          <span className="eyebrow mt">NÃO GOSTO</span>
+          <div className="chips">
+            {DISLIKE_GROUPS.map(g => {
+              const on = (p.dislikes ?? []).includes(g.id)
+              return (
+                <label key={g.id} className={on ? 'chip on' : 'chip'}>
+                  <input type="checkbox" checked={on} onChange={() => set({ dislikes: on ? (p.dislikes ?? []).filter(x => x !== g.id) : [...(p.dislikes ?? []), g.id] })} />{g.label}
+                </label>
+              )
+            })}
+          </div>
+          <p className="muted small">Também vale para a casa toda: o que um marcar sai do cardápio dos dois.</p>
         </article>
 
         <article className="panel targets">

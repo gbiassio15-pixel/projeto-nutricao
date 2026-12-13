@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Profile } from './nutrition'
-import { CATALOG, customToFood, type CustomFood, type Food } from './foods'
+import { CATALOG, PRESETS, customToFood, type CustomFood, type Food } from './foods'
 import type { DiaryEntry } from './diary'
 import type { WeekPlan } from './planner'
+import { waterId, weightSeries, type WaterDay, type WeightEntry } from './track'
 
 // Armazenamento local-first. Todo registro tem id e updatedAt, e exclusões são lógicas
 // (deleted: true), então a sincronização futura só envia o que mudou e a última alteração vale.
@@ -12,6 +13,8 @@ const K_DIARY = 'viva:diary:v1'
 const K_FOODS = 'viva:foods:v1'
 const K_ACTIVE = 'viva:active:v1'
 const K_PLAN = 'viva:plan:v1'
+const K_WEIGHTS = 'viva:weights:v1'
+const K_WATER = 'viva:water:v1'
 
 // randomUUID só existe em contexto seguro (https ou localhost)
 export const uid = () =>
@@ -59,11 +62,38 @@ export function useAppData() {
 
   const [plan, setPlan] = usePersisted<WeekPlan | null>(K_PLAN, () => null, v => v === null || (typeof v === 'object' && !Array.isArray(v)))
 
+  const [weights, setWeights] = usePersisted<WeightEntry[]>(K_WEIGHTS, () => [])
+  const [water, setWater] = usePersisted<WaterDay[]>(K_WATER, () => [])
+
   const active = profiles.find(p => p.id === activeId) ?? profiles[0]
 
   const updateProfile = useCallback((id: string, patch: Partial<Profile>) => {
     setProfiles(list => list.map(p => (p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p)))
   }, [setProfiles])
+
+  /** Registra o peso do dia (um por pessoa/dia). Se for o registro mais recente, atualiza o peso do perfil. */
+  const logWeight = useCallback((personId: string, date: string, kg: number) => {
+    const now = Date.now()
+    setWeights(list => {
+      const ex = list.find(w => w.personId === personId && w.date === date && !w.deleted)
+      return ex ? list.map(w => (w.id === ex.id ? { ...w, kg, updatedAt: now } : w))
+                : [...list, { id: uid(), personId, date, kg, updatedAt: now }]
+    })
+    const latest = weightSeries(weights, personId).pop()
+    if (!latest || date >= latest.date) setProfiles(l => l.map(p => (p.id === personId ? { ...p, weightKg: kg, updatedAt: now } : p)))
+  }, [setWeights, setProfiles, weights])
+
+  const removeWeight = useCallback((id: string) => {
+    setWeights(list => list.map(w => (w.id === id ? { ...w, deleted: true, updatedAt: Date.now() } : w)))
+  }, [setWeights])
+
+  const setWaterMl = useCallback((personId: string, date: string, ml: number) => {
+    const id = waterId(personId, date)
+    const v = Math.max(0, Math.min(10000, Math.round(ml)))
+    setWater(list => list.some(w => w.id === id)
+      ? list.map(w => (w.id === id ? { ...w, ml: v, updatedAt: Date.now() } : w))
+      : [...list, { id, personId, date, ml: v, updatedAt: Date.now() }])
+  }, [setWater])
 
   const addEntry = useCallback((e: Omit<DiaryEntry, 'id' | 'updatedAt'>) => {
     setEntries(list => [...list, { ...e, id: uid(), updatedAt: Date.now() }])
@@ -84,13 +114,14 @@ export function useAppData() {
   }, [setCustomFoods])
 
   const foods: Food[] = useMemo(
-    () => [...customFoods.filter(c => !c.deleted).map(customToFood), ...CATALOG],
+    () => [...customFoods.filter(c => !c.deleted).map(customToFood), ...PRESETS, ...CATALOG],
     [customFoods],
   )
   // Índice inclui alimentos próprios apagados, para entradas antigas do diário continuarem somando.
   const foodIndex = useMemo(() => {
     const m = new Map<string, Food>()
     for (const f of CATALOG) m.set(f.id, f)
+    for (const f of PRESETS) m.set(f.id, f)
     for (const c of customFoods) m.set(c.id, customToFood(c))
     return m
   }, [customFoods])
@@ -100,8 +131,9 @@ export function useAppData() {
     entries, addEntry, updateEntry, removeEntry,
     foods, foodIndex, addCustomFood,
     plan, setPlan,
+    weights, logWeight, removeWeight, water, setWaterMl,
     // valores e setters brutos, usados só pela sincronização
-    raw: { profiles, entries, customFoods, plan, setProfiles, setEntries, setCustomFoods, setPlan },
+    raw: { profiles, entries, customFoods, plan, weights, water, setProfiles, setEntries, setCustomFoods, setPlan, setWeights, setWater },
   }
 }
 

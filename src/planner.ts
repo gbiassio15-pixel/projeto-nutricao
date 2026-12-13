@@ -1,8 +1,8 @@
 import { computePlan, type Profile } from './nutrition'
-import { macrosFor, sumMacros, type Food, type Macros } from './foods'
+import { isDairy, macrosFor, sumMacros, type Food, type Macros } from './foods'
 import { shiftDate, slotsFor, type MealId } from './diary'
 import {
-  RECIPES, RECIPE_INDEX, allowedBy, mergeRestrictions, parseRestrictions, slotKind,
+  RECIPES, RECIPE_INDEX, allowedBy, mergeRestrictions, parseRestrictions, restrictionTerms, slotKind,
   type Recipe, type Restrictions,
 } from './recipes'
 
@@ -104,7 +104,7 @@ function mulberry32(a: number) {
 export interface PlanWarnings { unrecognized: string[]; noTargets: string[]; unfilled: string[]; tight: string[] }
 
 export function householdRestrictions(profiles: Profile[]): Restrictions {
-  return mergeRestrictions(profiles.map(p => parseRestrictions(p.allergies)))
+  return mergeRestrictions(profiles.map(p => parseRestrictions(restrictionTerms(p))))
 }
 
 /** A receita serve a todos que comem nessa refeição? */
@@ -195,20 +195,27 @@ export function swapMeal(plan: WeekPlan, date: string, slot: MealId, recipeId: s
 
 // ——— Lista de compras ———
 
-export interface ShoppingItem { foodId: string; grams: number }
+export interface ShoppingItem { foodId: string; grams: number; lf?: boolean }
 
 export function shoppingList(plan: WeekPlan, profiles: Profile[], index: Map<string, Food>): ShoppingItem[] {
-  const total = new Map<string, number>()
+  // Laticínios de quem usa versão sem lactose entram em linha separada na lista.
+  const total = new Map<string, ShoppingItem>()
   for (const [, meals] of Object.entries(plan.days)) {
     for (const [slot, m] of Object.entries(meals) as [MealId, PlanMeal][]) {
       const recipe = RECIPE_INDEX.get(m.recipeId)
       if (!recipe) continue
       for (const p of profiles) {
         if (!eatsSlot(p, slot)) continue
-        for (const i of portionFor(recipe, p, slot, index).ingredients)
-          total.set(i.foodId, (total.get(i.foodId) ?? 0) + i.grams)
+        for (const i of portionFor(recipe, p, slot, index).ingredients) {
+          const f = index.get(i.foodId)
+          const lf = !!p.lactoseFree && !!f && isDairy(f)
+          const key = i.foodId + (lf ? '|lf' : '')
+          const cur = total.get(key)
+          if (cur) cur.grams += i.grams
+          else total.set(key, { foodId: i.foodId, grams: i.grams, ...(lf ? { lf: true } : {}) })
+        }
       }
     }
   }
-  return [...total.entries()].map(([foodId, grams]) => ({ foodId, grams })).sort((a, b) => b.grams - a.grams)
+  return [...total.values()].sort((a, b) => b.grams - a.grams)
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, ChefHat, Clock, RefreshCw, Snowflake, X } from 'lucide-react'
 import type { Profile } from './nutrition'
-import type { Food } from './foods'
+import { isDairy, type Food } from './foods'
 import { MEAL_LABEL, dateKey, labelDate, type DiaryEntry, type MealId } from './diary'
 import { RECIPE_INDEX } from './recipes'
 import {
@@ -180,11 +180,12 @@ function Shopping({ plan, profiles, foodIndex, setPlan }: {
         <article className="panel" key={group}>
           <h3>{group}</h3>
           {list.map(it => {
-            const done = plan.checked.includes(it.foodId)
+            const key = it.foodId + (it.lf ? '|lf' : '')
+            const done = plan.checked.includes(key)
             return (
-              <label className={done ? 'shop-item done' : 'shop-item'} key={it.foodId}>
-                <input type="checkbox" checked={done} onChange={() => toggle(it.foodId)} />
-                <span>{foodIndex.get(it.foodId)?.name ?? it.foodId}</span>
+              <label className={done ? 'shop-item done' : 'shop-item'} key={key}>
+                <input type="checkbox" checked={done} onChange={() => toggle(key)} />
+                <span>{foodIndex.get(it.foodId)?.name ?? it.foodId}{it.lf && <em className="lf"> · sem lactose</em>}</span>
                 <b>{amount(it.foodId, it.grams)}</b>
               </label>
             )
@@ -251,7 +252,7 @@ function RecipeSheet({ open, plan, profiles, foodIndex, onClose, onSwap, addEntr
                 {recipe.ingredients.map((ing, idx) => (
                   <tr key={ing.foodId + idx}>
                     <td>{foodIndex.get(ing.foodId)?.name ?? ing.foodId}</td>
-                    {portions.map(po => <td key={po.personId}>{amount(ing.foodId, po.ingredients[idx].grams)}</td>)}
+                    {portions.map((po, k) => <td key={po.personId}>{amount(ing.foodId, po.ingredients[idx].grams)}{eaters[k].lactoseFree && isDairy(foodIndex.get(ing.foodId) ?? ({ group: '', name: '' } as Food)) && <small className="lf"> sem lactose</small>}</td>)}
                   </tr>
                 ))}
                 <tr className="tot"><td>Calorias</td>{portions.map(po => <td key={po.personId}>{r0(po.macros.kcal)} kcal</td>)}</tr>

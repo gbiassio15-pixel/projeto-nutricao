@@ -26,6 +26,8 @@ export interface Profile {
   carbMode: CarbMode
   flags: HealthFlag[]
   allergies: string[]
+  dislikes?: string[] // grupos de alimentos de que a pessoa não gosta (ids de DISLIKE_GROUPS)
+  lactoseFree?: boolean // usa versões sem lactose de leite, queijos, iogurte e manteiga
   mealsPerDay: number
 }
 

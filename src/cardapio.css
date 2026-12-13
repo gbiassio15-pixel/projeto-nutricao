@@ -40,3 +40,4 @@
 .cardapio .alert{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:10px;background:#4a3826;color:#f2c98e;font-size:12px;line-height:1.5}
 .cardapio .alert p{margin:0}
 .app.light .cardapio .alert{background:#fdf0d8;color:#7a5410}
+.cardapio .lf{color:var(--green);font-style:normal;font-size:10px;font-weight:700}

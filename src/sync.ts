@@ -4,12 +4,14 @@ import type { Profile } from './nutrition'
 import type { DiaryEntry } from './diary'
 import type { CustomFood } from './foods'
 import type { WeekPlan } from './planner'
+import type { WaterDay, WeightEntry } from './track'
 
 // Sincronização entre celulares via Supabase (REST puro, sem biblioteca).
 // Regra: a última alteração (updatedAt) de cada registro vence. Funciona offline: tudo fica
 // no aparelho e é enviado/recebido quando houver internet.
 
-export type Kind = 'profile' | 'entry' | 'food' | 'plan'
+export type Kind = 'profile' | 'entry' | 'food' | 'plan' | 'weight' | 'water'
+const LEGACY_KINDS: Kind[] = ['profile', 'entry', 'food', 'plan']
 export interface Remote { kind: Kind; id: string; client_updated_at: number; server_updated_at: string; data: unknown }
 interface Stamped { id: string; updatedAt: number }
 
@@ -43,15 +45,17 @@ export function mergePlan(local: WeekPlan | null, remote: WeekPlan | null): Week
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-export interface Bundle { profiles: Profile[]; entries: DiaryEntry[]; foods: CustomFood[]; plan: WeekPlan | null }
+export interface Bundle { profiles: Profile[]; entries: DiaryEntry[]; foods: CustomFood[]; plan: WeekPlan | null; weights: WeightEntry[]; water: WaterDay[] }
 
 export function splitRemote(recs: Remote[]): Bundle {
-  const b: Bundle = { profiles: [], entries: [], foods: [], plan: null }
+  const b: Bundle = { profiles: [], entries: [], foods: [], plan: null, weights: [], water: [] }
   for (const r of recs) {
     if (!isObj(r.data) || typeof r.data.id !== 'string') continue
     if (r.kind === 'profile') b.profiles.push(r.data as unknown as Profile)
     else if (r.kind === 'entry') b.entries.push(r.data as unknown as DiaryEntry)
     else if (r.kind === 'food') b.foods.push(r.data as unknown as CustomFood)
+    else if (r.kind === 'weight') b.weights.push(r.data as unknown as WeightEntry)
+    else if (r.kind === 'water') b.water.push(r.data as unknown as WaterDay)
     else if (r.kind === 'plan') b.plan = mergePlan(b.plan, r.data as unknown as WeekPlan)
   }
   return b
@@ -68,6 +72,8 @@ export function changedSince(b: Bundle, since: number): PushItem[] {
   for (const p of b.profiles) add('profile', p.id, p.updatedAt, p)
   for (const e of b.entries) add('entry', e.id, e.updatedAt, e)
   for (const f of b.foods) add('food', f.id, f.updatedAt, f)
+  for (const w of b.weights) add('weight', w.id, w.updatedAt, w)
+  for (const w of b.water) add('water', w.id, w.updatedAt, w)
   if (b.plan) add('plan', 'current', b.plan.updatedAt, b.plan)
   return out
 }
@@ -167,8 +173,18 @@ async function pullAll(st: SyncState, full: boolean): Promise<{ recs: Remote[]; 
 }
 
 async function pushAll(st: SyncState, items: PushItem[]) {
-  for (let i = 0; i < items.length; i += 200) {
-    await call('/rest/v1/rpc/push_records', { body: { hid: st.householdId, items: items.slice(i, i + 200) }, token: st.session!.access })
+  const send = async (list: PushItem[]) => {
+    for (let i = 0; i < list.length; i += 200) {
+      await call('/rest/v1/rpc/push_records', { body: { hid: st.householdId, items: list.slice(i, i + 200) }, token: st.session!.access })
+    }
+  }
+  try { await send(items) } catch (e) {
+    // banco ainda sem o SQL de migração (peso/água): envia o resto e avisa
+    if (e instanceof HttpError && /records_kind_check|check constraint/i.test(e.message)) {
+      await send(items.filter(i => LEGACY_KINDS.includes(i.kind)))
+      throw new HttpError(0, 'Atualize o banco (SQL de migração) para sincronizar peso e água.')
+    }
+    throw e
   }
 }
 
@@ -188,6 +204,9 @@ const friendly = (e: unknown): string => {
 
 export interface RawData {
   profiles: Profile[]; entries: DiaryEntry[]; customFoods: CustomFood[]; plan: WeekPlan | null
+  weights: WeightEntry[]; water: WaterDay[]
+  setWeights: (f: (l: WeightEntry[]) => WeightEntry[]) => void
+  setWater: (f: (l: WaterDay[]) => WaterDay[]) => void
   setProfiles: (f: (l: Profile[]) => Profile[]) => void
   setEntries: (f: (l: DiaryEntry[]) => DiaryEntry[]) => void
   setCustomFoods: (f: (l: CustomFood[]) => CustomFood[]) => void
@@ -208,7 +227,7 @@ export function useSync(raw: RawData) {
 
   const bundle = (): Bundle => {
     const r = rawRef.current
-    return { profiles: r.profiles, entries: r.entries, foods: r.customFoods, plan: r.plan }
+    return { profiles: r.profiles, entries: r.entries, foods: r.customFoods, plan: r.plan, weights: r.weights, water: r.water }
   }
   const applyRemote = (b: Bundle) => {
     const r = rawRef.current
@@ -216,12 +235,15 @@ export function useSync(raw: RawData) {
     if (b.entries.length) r.setEntries(l => mergeList(l, b.entries))
     if (b.foods.length) r.setCustomFoods(l => mergeList(l, b.foods))
     if (b.plan) r.setPlan(p => mergePlan(p, b.plan))
+    if (b.weights.length) r.setWeights(l => mergeList(l, b.weights))
+    if (b.water.length) r.setWater(l => mergeList(l, b.water))
   }
   const mergedView = (b: Bundle): Bundle => {
     const cur = bundle()
     return {
       profiles: mergeList(cur.profiles, b.profiles), entries: mergeList(cur.entries, b.entries),
       foods: mergeList(cur.foods, b.foods), plan: mergePlan(cur.plan, b.plan),
+      weights: mergeList(cur.weights, b.weights), water: mergeList(cur.water, b.water),
     }
   }
 
@@ -287,7 +309,7 @@ export function useSync(raw: RawData) {
       const { recs, cursor } = await pullAll(s, true)
       const remote = splitRemote(recs)
       const cur = bundle()
-      const hasLocal = cur.entries.some(e => !e.deleted) || cur.plan !== null
+      const hasLocal = cur.entries.some(e => !e.deleted) || cur.plan !== null || cur.weights.some(w => !w.deleted)
       if (recs.length > 0) {
         if (hasLocal && !window.confirm('Esta casa já tem dados. Os dados deste aparelho serão substituídos pelos da casa. Continuar?')) {
           throw new HttpError(0, 'Entrada cancelada.')
@@ -297,6 +319,8 @@ export function useSync(raw: RawData) {
         r.setEntries(() => remote.entries)
         r.setCustomFoods(() => remote.foods)
         r.setPlan(() => remote.plan)
+        r.setWeights(() => remote.weights)
+        r.setWater(() => remote.water)
         commit({ ...s, cursor, lastPush: Date.now(), lastSync: Date.now() })
       } else {
         await pushAll(s, changedSince(cur, 0))
@@ -325,7 +349,7 @@ export function useSync(raw: RawData) {
     if (!st.householdId) return
     const t = setTimeout(() => { if (navigator.onLine) void syncNow() }, 3000)
     return () => clearTimeout(t)
-  }, [raw.profiles, raw.entries, raw.customFoods, raw.plan, st.householdId, syncNow])
+  }, [raw.profiles, raw.entries, raw.customFoods, raw.plan, raw.weights, raw.water, st.householdId, syncNow])
 
   return { configured: SYNC_CONFIGURED, state: st, busy, msg, createHouse, joinHouse, syncNow, leave }
 }
